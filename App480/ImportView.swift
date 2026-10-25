@@ -127,7 +127,7 @@ private struct NumberRow: View {
         HStack {
             Text(label)
             Spacer()
-            TextField("0", value: $value, format: .number)
+            TextField("0", value: $value, format: .number.locale(.sv))
                 .keyboardType(.numberPad)
                 .multilineTextAlignment(.trailing)
                 .frame(width: 64)

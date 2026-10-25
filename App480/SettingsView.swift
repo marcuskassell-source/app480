@@ -46,7 +46,7 @@ private struct ParentSection: View {
         Section(title) {
             TextField("Namn", text: $parent.name)
             LabeledContent("Månadslön, brutto") {
-                TextField("0", value: $parent.monthlySalary, format: .number)
+                TextField("0", value: $parent.monthlySalary, format: .number.locale(.sv))
                     .keyboardType(.numberPad)
                     .multilineTextAlignment(.trailing)
             }
