@@ -32,6 +32,11 @@ jobs:
             echo "::$kind file=$file,line=$ln::$msg"
           done
           grep -q "BUILD SUCCEEDED" build.log
+          APP=build/Debug-iphonesimulator/App480.app
+          echo "::notice::Swift-filer kompilerade: $(grep -c 'SwiftCompile' build.log || true)"
+          echo "::notice::App: $(du -sh $APP | cut -f1), binär: $(ls $APP/App480* $APP/App480.debug.dylib 2>/dev/null | xargs -n1 basename | tr '\n' ' ')"
+          echo "::notice::Widget: $(ls $APP/PlugIns 2>/dev/null)"
+          echo "::notice::Ikon: $(ls $APP | grep -i appicon | head -2 | tr '\n' ' ')"
       - name: Spara bygglogg
         if: always()
         uses: actions/upload-artifact@v5
