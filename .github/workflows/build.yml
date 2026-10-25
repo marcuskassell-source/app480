@@ -25,7 +25,7 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             | tee build.log | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" || true
-          grep -E "^/.*: (error|warning): " build.log | sort -u | head -50 | while IFS= read -r line; do
+          { grep -E "^/.*: (error|warning): " build.log || true; } | sort -u | head -50 | while IFS= read -r line; do
             file=$(echo "$line" | cut -d: -f1 | sed "s|$GITHUB_WORKSPACE/||"); ln=$(echo "$line" | cut -d: -f2)
             kind=$(echo "$line" | grep -q ": error: " && echo error || echo warning)
             msg=$(echo "$line" | sed -E 's/^[^:]*:[0-9]+:[0-9]+: (error|warning): //')
