@@ -68,6 +68,7 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                CloudSection(cloud: store.cloud) { store.syncNow() }
                 HouseholdSections(household: $store.household)
                 Section("Påminnelser") {
                     Button("Tillåt notiser") { Notifications.requestAuthorization() }
@@ -108,6 +109,18 @@ struct OnboardingView: View {
                     }
                     .padding(.vertical, 8)
                 }
+                if let remote = store.cloud.remoteHousehold(), remote.onboarded {
+                    Section {
+                        Button {
+                            store.restoreFromCloud()
+                        } label: {
+                            Label("Hämta sparad plan från iCloud", systemImage: "icloud.and.arrow.down")
+                                .bold()
+                        }
+                    } footer: {
+                        Text("Det finns en plan sparad på ditt Apple-ID med \(remote.activePlan.periods.count) perioder. Hämta den i stället för att börja om.")
+                    }
+                }
                 HouseholdSections(household: $store.household)
                 Section {
                     Button {
@@ -120,5 +133,46 @@ struct OnboardingView: View {
             }
             .navigationTitle("Välkommen")
         }
+    }
+}
+
+/// Kontostatus för iCloud.
+struct CloudSection: View {
+    @ObservedObject var cloud: CloudSync
+    let onSync: () -> Void
+
+    var body: some View {
+        Section {
+            if cloud.isAvailable {
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Sparas i iCloud").bold()
+                        Text(cloud.lastSynced.map { "Senast synkad \($0.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(.sv)))" }
+                             ?? "Synkas automatiskt när du ändrar något")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.muted)
+                    }
+                } icon: {
+                    Image(systemName: "checkmark.icloud.fill").foregroundStyle(Theme.good)
+                }
+                Button("Synka nu", systemImage: "arrow.triangle.2.circlepath") { onSync() }
+            } else {
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Inte inloggad i iCloud").bold()
+                        Text("Planen sparas bara på den här telefonen. Logga in på iCloud under iPhonens Inställningar så säkerhetskopieras den automatiskt.")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.muted)
+                    }
+                } icon: {
+                    Image(systemName: "icloud.slash").foregroundStyle(Color(hex: 0x8A4A0B))
+                }
+            }
+        } header: {
+            Text("Konto")
+        } footer: {
+            Text("Planen sparas på ditt eget Apple-ID och följer med till ny telefon. Ingen annan kan se den.")
+        }
+        .onAppear { cloud.refreshAvailability() }
     }
 }

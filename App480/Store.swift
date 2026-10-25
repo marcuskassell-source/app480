@@ -7,14 +7,59 @@ final class Store: ObservableObject {
             guard persist else { return }
             SharedStorage.save(household)
             Notifications.reschedule(household)
+            if !applyingRemote {
+                cloud.touchLocal()
+                schedulePush()
+            }
         }
     }
 
+    let cloud: CloudSync
     private let persist: Bool
+    private var applyingRemote = false
+    private var pushTask: Task<Void, Never>?
 
     init(demo: Bool = false) {
         persist = !demo
-        household = demo ? .sample : (SharedStorage.load() ?? .empty)
+        cloud = CloudSync(enabled: !demo)
+        var h = demo ? Household.sample : (SharedStorage.load() ?? .empty)
+        if !demo, let remote = cloud.remoteHousehold(),
+           cloud.remoteUpdatedAt > cloud.localUpdatedAt || !h.onboarded {
+            h = remote
+            cloud.adoptRemoteTimestamp()
+            SharedStorage.save(remote)
+        }
+        household = h
+        if !demo {
+            cloud.onRemoteChange = { [weak self] remote in self?.applyRemote(remote) }
+        }
+    }
+
+    // MARK: iCloud
+
+    private func schedulePush() {
+        pushTask?.cancel()
+        pushTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1.5))
+            guard !Task.isCancelled, let self else { return }
+            self.cloud.push(self.household)
+        }
+    }
+
+    private func applyRemote(_ remote: Household) {
+        applyingRemote = true
+        household = remote
+        applyingRemote = false
+    }
+
+    func restoreFromCloud() {
+        guard let remote = cloud.remoteHousehold() else { return }
+        cloud.adoptRemoteTimestamp()
+        applyRemote(remote)
+    }
+
+    func syncNow() {
+        cloud.syncNow(current: household)
     }
 
     var summary: Summary { Calculator.summary(household) }

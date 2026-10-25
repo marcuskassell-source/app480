@@ -18,6 +18,12 @@ Appen och widgeten delar data via App Group `group.se.kassell.app480`.
 Med ett gratis Apple-ID kan App Groups ibland nekas. Då fungerar appen ändå, men widgeten
 visar exempeldata. Med betalt utvecklarkonto (99 USD/år) fungerar allt, och det krävs för App Store/TestFlight.
 
+### iCloud (konto och säkerhetskopia)
+Planen sparas lokalt och synkas till användarens eget Apple-ID via iCloud Key-Value Store
+(`App480/CloudSync.swift`). Den följer med till ny telefon och kan hämtas igen vid ominstallation.
+Kräver betalt utvecklarkonto, eftersom iCloud-rättigheten inte finns för gratis-Apple-ID. Delning med
+partner på ett annat Apple-ID kräver CloudKit-delning och finns inte än.
+
 ## Struktur
 
 | Mapp | Innehåll |
