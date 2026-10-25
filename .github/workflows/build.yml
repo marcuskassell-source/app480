@@ -9,7 +9,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Välj Xcode
         run: |
           sudo xcode-select -s /Applications/Xcode_16.4.app || sudo xcode-select -s /Applications/Xcode_16.app
@@ -25,10 +25,16 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             | tee build.log | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -E "^/.*: (error|warning): " build.log | sort -u | head -50 | while IFS= read -r line; do
+            file=$(echo "$line" | cut -d: -f1 | sed "s|$GITHUB_WORKSPACE/||"); ln=$(echo "$line" | cut -d: -f2)
+            kind=$(echo "$line" | grep -q ": error: " && echo error || echo warning)
+            msg=$(echo "$line" | sed -E 's/^[^:]*:[0-9]+:[0-9]+: (error|warning): //')
+            echo "::$kind file=$file,line=$ln::$msg"
+          done
           grep -q "BUILD SUCCEEDED" build.log
       - name: Spara bygglogg
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: build-log
           path: build.log
