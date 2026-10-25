@@ -45,7 +45,7 @@ struct MainTabs: View {
                 .tag(3)
         }
         .task {
-            guard DemoMode.autoplay else { return }
+            guard DemoMode.autoplay, !DemoMode.openCalendar else { return }
             for next in [1, 2, 3, 0] {
                 try? await Task.sleep(for: .seconds(3))
                 withAnimation { tab = next }

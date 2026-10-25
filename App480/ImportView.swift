@@ -81,6 +81,8 @@ struct ImportView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg)
             .navigationTitle("Importera")
             .onChange(of: item) { _, newItem in
                 Task { await load(newItem) }

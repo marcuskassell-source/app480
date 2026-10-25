@@ -35,21 +35,28 @@ jobs:
       - name: Skärmbilder
         run: |
           mkdir -p shots
-          names=(1-oversikt 2-plan 3-ekonomi 4-importera)
-          for i in 0 1 2 3; do
+          shoot() {
+            name=$1; shift
             xcrun simctl terminate "$UDID" se.kassell.app480 || true
-            xcrun simctl launch "$UDID" se.kassell.app480 -demo -tab $i
-            sleep 6
-            xcrun simctl io "$UDID" screenshot "shots/${names[$i]}.png"
-          done
+            xcrun simctl launch "$UDID" se.kassell.app480 -demo "$@"
+            sleep 7
+            xcrun simctl io "$UDID" screenshot "shots/$name.png"
+          }
+          shoot 1-oversikt -tab 0
+          shoot 2-plan -tab 1
+          shoot 3-ekonomi -tab 2
+          shoot 4-importera -tab 3
+          shoot 5-kalender-idag -calendar
+          shoot 6-kalender-november -calendar -day 2026-11-03
+          shoot 7-kalender-maj -calendar -day 2026-05-15
       - name: Video
         run: |
           xcrun simctl terminate "$UDID" se.kassell.app480 || true
-          xcrun simctl io "$UDID" recordVideo --codec h264 --force shots/demo.mp4 &
+          xcrun simctl io "$UDID" recordVideo --codec h264 --force shots/kalender.mp4 &
           REC=$!
           sleep 2
-          xcrun simctl launch "$UDID" se.kassell.app480 -demo -autoplay
-          sleep 16
+          xcrun simctl launch "$UDID" se.kassell.app480 -demo -calendar -autoplay
+          sleep 14
           kill -INT $REC
           wait $REC || true
           ls -la shots

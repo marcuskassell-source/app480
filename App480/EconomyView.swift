@@ -61,6 +61,16 @@ struct EconomyView: View {
                                     AxisValueLabel(format: .dateTime.month(.narrow).locale(.sv))
                                 }
                             }
+                            .chartYAxis {
+                                AxisMarks { value in
+                                    AxisGridLine()
+                                    AxisValueLabel {
+                                        if let v = value.as(Double.self) {
+                                            Text(v.formatted(.number.locale(.sv)))
+                                        }
+                                    }
+                                }
+                            }
                             .frame(height: 220)
                             HStack(spacing: 14) {
                                 ForEach(ParentID.allCases) { id in

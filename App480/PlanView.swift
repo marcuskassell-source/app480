@@ -3,6 +3,7 @@ import SwiftUI
 struct PlanView: View {
     @EnvironmentObject var store: Store
     @State private var editing: LeavePeriod?
+    @State private var calendarStart: Date?
 
     var body: some View {
         let h = store.household
@@ -12,8 +13,16 @@ struct PlanView: View {
         NavigationStack {
             List {
                 Section {
-                    LeaveTimeline(household: h, plan: h.activePlan)
-                        .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16))
+                    LeaveTimeline(household: h, plan: h.activePlan) { m in
+                        calendarStart = m
+                    }
+                    .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16))
+                    Button {
+                        calendarStart = DayMath.cal.startOfDay(for: .now)
+                    } label: {
+                        Label("Öppna kalendern", systemImage: "calendar")
+                            .font(.subheadline.bold())
+                    }
                 }
                 Section {
                     ForEach(ParentID.allCases) { id in
@@ -66,13 +75,26 @@ struct PlanView: View {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { editing = store.newPeriodDraft() } label: {
-                        Label("Ny period", systemImage: "plus")
+                    HStack {
+                        Button { calendarStart = DayMath.cal.startOfDay(for: .now) } label: {
+                            Label("Kalender", systemImage: "calendar")
+                        }
+                        Button { editing = store.newPeriodDraft() } label: {
+                            Label("Ny period", systemImage: "plus")
+                        }
                     }
                 }
             }
             .sheet(item: $editing) { p in
                 PeriodEditor(period: p)
+            }
+            .navigationDestination(item: $calendarStart) { start in
+                CalendarView(start: start, selected: DemoMode.selectedDay, household: store.household)
+            }
+            .onAppear {
+                if DemoMode.openCalendar && calendarStart == nil {
+                    calendarStart = DemoMode.selectedDay ?? DayMath.cal.startOfDay(for: .now)
+                }
             }
         }
     }
@@ -122,6 +144,7 @@ struct PeriodRow: View {
 struct LeaveTimeline: View {
     let household: Household
     let plan: LeavePlan
+    var onSelectMonth: (Date) -> Void = { _ in }
 
     private enum Cell { case none, taken, planned }
 
@@ -187,14 +210,16 @@ struct LeaveTimeline: View {
                                 RoundedRectangle(cornerRadius: 4)
                                     .fill(cellColor(cell(id, m), id))
                                     .frame(width: 18, height: 28)
+                                    .contentShape(Rectangle())
+                                    .onTapGesture { onSelectMonth(m) }
                             }
                         }
                     }
                 }
             }
             HStack(spacing: 14) {
-                legend(Theme.taken, "Uttagen")
-                legend(Theme.planned, "Planerad")
+                legend(taken: true, "Uttagen")
+                legend(taken: false, "Planerad")
                 HStack(spacing: 6) {
                     Circle().fill(Theme.ink).frame(width: 4, height: 4)
                     Text("Idag")
@@ -204,12 +229,18 @@ struct LeaveTimeline: View {
             .foregroundStyle(Theme.muted)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Tidslinje per månad för båda föräldrarna")
+        .accessibilityLabel("Tidslinje per månad för båda föräldrarna. Tryck på en månad för att öppna kalendern.")
     }
 
-    private func legend(_ c: Color, _ t: String) -> some View {
+    private func legend(taken: Bool, _ t: String) -> some View {
         HStack(spacing: 6) {
-            RoundedRectangle(cornerRadius: 3).fill(c).frame(width: 14, height: 10)
+            HStack(spacing: 1) {
+                ForEach(ParentID.allCases) { id in
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(taken ? Theme.color(id) : Theme.light(id))
+                        .frame(width: 8, height: 10)
+                }
+            }
             Text(t)
         }
     }
