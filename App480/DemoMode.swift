@@ -11,6 +11,7 @@ enum DemoMode {
     static var isOn: Bool { args.contains("-demo") }
     static var autoplay: Bool { args.contains("-autoplay") }
     static var openCalendar: Bool { args.contains("-calendar") }
+    static var openSettings: Bool { args.contains("-settings") }
 
     static var initialTab: Int {
         if openCalendar { return 1 }

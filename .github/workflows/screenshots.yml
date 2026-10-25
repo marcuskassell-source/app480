@@ -49,6 +49,7 @@ jobs:
           shoot 5-kalender-idag -calendar
           shoot 6-kalender-november -calendar -day 2026-11-03
           shoot 7-kalender-maj -calendar -day 2026-05-15
+          shoot 8-installningar -tab 0 -settings
       - name: Video
         run: |
           xcrun simctl terminate "$UDID" se.kassell.app480 || true

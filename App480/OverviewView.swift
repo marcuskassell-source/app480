@@ -43,6 +43,7 @@ struct OverviewView: View {
                 }
             }
             .sheet(isPresented: $showSettings) { SettingsView() }
+            .onAppear { if DemoMode.openSettings { showSettings = true } }
         }
     }
 }
