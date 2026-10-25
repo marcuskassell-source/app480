@@ -4,13 +4,17 @@ import Foundation
 final class Store: ObservableObject {
     @Published var household: Household {
         didSet {
+            guard persist else { return }
             SharedStorage.save(household)
             Notifications.reschedule(household)
         }
     }
 
-    init() {
-        household = SharedStorage.load() ?? .empty
+    private let persist: Bool
+
+    init(demo: Bool = false) {
+        persist = !demo
+        household = demo ? .sample : (SharedStorage.load() ?? .empty)
     }
 
     var summary: Summary { Calculator.summary(household) }
